@@ -276,14 +276,26 @@ async function init() {
   }
 }
 
+let seriesLoadRevision = 0;
 async function loadSeries(seriesId) {
+  const request = ++seriesLoadRevision;
   $('briefBox').textContent = 'Streaming GRID .zst feed and 3D ability supplement...';
-  const [aRes, bRes] = await Promise.all([
-    fetch(`/api/series/${seriesId}`),
-    fetch(`/api/series/${seriesId}/brief`),
-  ]);
-  currentAnalysis = await aRes.json();
-  $('briefBox').textContent = await bRes.text();
+  $('copyBriefBtn').disabled = true;
+  try {
+    const [aRes, bRes] = await Promise.all([
+      fetch(`/api/series/${seriesId}`),
+      fetch(`/api/series/${seriesId}/brief`),
+    ]);
+    if (!aRes.ok || !bRes.ok) throw new Error('Analysis unavailable');
+    const [analysis, brief] = await Promise.all([aRes.json(), bRes.text()]);
+    if (request !== seriesLoadRevision) return;
+    currentAnalysis = analysis;
+    $('briefBox').textContent = brief;
+    $('copyBriefBtn').disabled = false;
+  } catch (error) {
+    if (request === seriesLoadRevision) $('briefBox').textContent = 'Could not load the selected series. Choose it again to retry.';
+    return;
+  }
 
   renderQuality();
   renderTeamTable();
