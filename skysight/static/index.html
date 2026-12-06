@@ -169,13 +169,13 @@
       </h2>
       <div class="pills" id="qualityPills"></div>
       <div class="filter-bar">
-        <select id="teamFilter"><option value="all">All Teams</option></select>
-        <select id="sideFilter">
+        <label for="teamFilter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Team</label><select id="teamFilter"><option value="all">All Teams</option></select>
+        <label for="sideFilter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Team side</label><select id="sideFilter">
           <option value="all">Both Sides</option>
           <option value="attacker">Attacker</option>
           <option value="defender">Defender</option>
         </select>
-        <select id="archFilter">
+        <label for="archFilter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Ability type</label><select id="archFilter">
           <option value="all">All Utility Archetypes</option>
           <option value="placeable">Placeables (Cypher/KJ/Vyse/Chamber)</option>
           <option value="wall_smoke">Walls &amp; Smokes</option>
@@ -186,7 +186,7 @@
           <option value="movement">Movement</option>
           <option value="ultimate">Ultimates</option>
         </select>
-        <select id="phaseFilter">
+        <label for="phaseFilter" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Round phase</label><select id="phaseFilter">
           <option value="all">All Round Phases</option>
           <option value="early_0_20s">Early (0-20s)</option>
           <option value="mid_20_55s">Mid (20-55s)</option>
