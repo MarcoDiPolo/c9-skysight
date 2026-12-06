@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "c9-skysight"
+version = "0.1.0"
+description = "VALORANT / Game Changers Tactical Scouting, Utility Placement & Operator Profiler for Cloud9 x JetBrains Sky's The Limit 2026"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+skysight = "skysight.__main__:main"
+
+[tool.setuptools.package-data]
+skysight = ["static/*.html"]

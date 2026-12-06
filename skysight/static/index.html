@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9 SkySight — VALORANT Tactical Scouting, Utility &amp; Operator Profiler</title>
+<style>
+  :root {
+    --bg: #080f1a;
+    --panel: #101b2d;
+    --panel-2: #15233a;
+    --border: #223654;
+    --text: #e6eef8;
+    --muted: #8fa6c4;
+    --c9: #00aeef;
+    --gold: #f5b700;
+    --red: #ff4655;
+    --teal: #1fd1a5;
+    --violet: #9b7bff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    background: linear-gradient(90deg, #0b1628, #0d2038);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    background: var(--c9);
+    color: #04101c;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    font-size: 13px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .brand span { color: var(--muted); font-size: 12px; display: block; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--c9); color: #04101c; font-weight: 700; border-color: var(--c9); }
+  button:hover { filter: brightness(1.1); }
+  main {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    padding: 16px 22px 28px;
+    max-width: 1520px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--c9);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.ok { color: var(--teal); border-color: rgba(31, 209, 165, 0.35); }
+  .pill.warn { color: var(--gold); border-color: rgba(245, 183, 0, 0.4); }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .toggle-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+  .toggle-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .canvas-wrap { position: relative; background: #060c15; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  canvas { width: 100%; height: 540px; display: block; }
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(8, 15, 26, 0.94);
+    border: 1px solid var(--c9);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    display: none;
+    max-width: 280px;
+    z-index: 10;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid rgba(34, 54, 84, 0.7); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .brief-box {
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11.5px;
+    background: #070d17;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    max-height: 280px;
+    overflow: auto;
+    color: #cde0f5;
+  }
+  .setup-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(34, 54, 84, 0.5);
+    font-size: 12.5px;
+  }
+  .setup-item:last-child { border-bottom: none; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge">C9 SKYSIGHT</div>
+    <div>
+      <h1>VALORANT Tactical Scouting, Utility &amp; Operator Profiler</h1>
+      <span>Cloud9 x JetBrains Sky's The Limit 2026 · Streaming GRID Feeds + 3D Ability Supplements</span>
+    </div>
+  </div>
+  <div class="controls">
+    <select id="seriesSelect" aria-label="Select VALORANT series"></select>
+    <select id="mapSelect" aria-label="Select map"></select>
+    <button class="primary" id="copyBriefBtn">Copy Coach Brief</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>
+        <span>2D Tactical Map &amp; Inferred Utility Rays</span>
+        <span id="mapMeta" class="muted" style="font-size:12px;text-transform:none;"></span>
+      </h2>
+      <div class="pills" id="qualityPills"></div>
+      <div class="filter-bar">
+        <select id="teamFilter"><option value="all">All Teams</option></select>
+        <select id="sideFilter">
+          <option value="all">Both Sides</option>
+          <option value="attacker">Attacker</option>
+          <option value="defender">Defender</option>
+        </select>
+        <select id="archFilter">
+          <option value="all">All Utility Archetypes</option>
+          <option value="placeable">Placeables (Cypher/KJ/Vyse/Chamber)</option>
+          <option value="wall_smoke">Walls &amp; Smokes</option>
+          <option value="flash">Flashes</option>
+          <option value="recon">Recon &amp; Info</option>
+          <option value="throwable">Throwables / Mollies</option>
+          <option value="stun">Stuns</option>
+          <option value="movement">Movement</option>
+          <option value="ultimate">Ultimates</option>
+        </select>
+        <select id="phaseFilter">
+          <option value="all">All Round Phases</option>
+          <option value="early_0_20s">Early (0-20s)</option>
+          <option value="mid_20_55s">Mid (20-55s)</option>
+          <option value="late_55s_plus">Late (55s+)</option>
+          <option value="post_plant">Post-Plant</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="layerHeat" checked> Density Heatmap</label>
+        <label><input type="checkbox" id="layerUtil" checked> Utility Casts + Aim Rays</label>
+        <label><input type="checkbox" id="layerOp" checked> Operator Sightlines</label>
+        <label><input type="checkbox" id="layerFb" checked> First-Blood Duels</label>
+        <label><input type="checkbox" id="layerPlant" checked> Spike Plants</label>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="mapCanvas" width="900" height="640"></canvas>
+        <div id="tooltip"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#ff9f43"></i>Placeable trap/sentinel</span>
+        <span><i class="dot" style="background:var(--teal)"></i>Other utility + ray</span>
+        <span><i class="dot" style="background:var(--gold)"></i>Operator sightline</span>
+        <span><i class="dot" style="background:var(--red)"></i>First blood</span>
+        <span><i class="dot" style="background:var(--violet)"></i>Spike plant</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2><span>Team Tactical Summary</span></h2>
+      <table id="teamTable">
+        <thead>
+          <tr><th>Team</th><th class="num">Rounds</th><th class="num">ATK WR</th><th class="num">DEF WR</th><th class="num">FB Conv.</th><th class="num">Op WR</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span>Operator Profiler (Economy, Timing 0-20s &amp; Survival)</span></h2>
+      <table id="opTable">
+        <thead>
+          <tr><th>Player</th><th>Team / Agent</th><th class="num">Op Rds</th><th class="num">K (K/R)</th><th class="num">0-20s</th><th class="num">Surv</th><th class="num">WR</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span>Recurring Utility Setups (Hard Numbers &amp; Sample Size)</span></h2>
+      <div id="setupsList"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Cloud9 Anti-Strats &amp; Self-Scouting Alerts</span></h2>
+      <div id="antiStratList"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Actionable Coach Brief (Markdown)</span></h2>
+      <div class="brief-box" id="briefBox">Loading...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+let currentAnalysis = null;
+let currentGame = null;
+let hoverTargets = [];
+
+const $ = (id) => document.getElementById(id);
+
+async function init() {
+  const res = await fetch('/api/series?local=1&limit=50');
+  const data = await res.json();
+  const sel = $('seriesSelect');
+  sel.innerHTML = '';
+  for (const s of data.series) {
+    const opt = document.createElement('option');
+    opt.value = s.series_id;
+    opt.textContent = `${s.teams} — ${s.event} (${s.series_id})`;
+    sel.appendChild(opt);
+  }
+  if (data.series.length > 0) {
+    await loadSeries(data.series[0].series_id);
+  }
+}
+
+async function loadSeries(seriesId) {
+  $('briefBox').textContent = 'Streaming GRID .zst feed and 3D ability supplement...';
+  const [aRes, bRes] = await Promise.all([
+    fetch(`/api/series/${seriesId}`),
+    fetch(`/api/series/${seriesId}/brief`),
+  ]);
+  currentAnalysis = await aRes.json();
+  $('briefBox').textContent = await bRes.text();
+
+  renderQuality();
+  renderTeamTable();
+  renderOpTable();
+  renderAntiStrats();
+
+  const ms = $('mapSelect');
+  ms.innerHTML = '';
+  currentAnalysis.games.forEach((g, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    const score = g.teams.map(t => `${t.name} ${t.score}`).join(' vs ');
+    opt.textContent = `Map ${idx + 1}: ${g.map.toUpperCase()} (${score})`;
+    ms.appendChild(opt);
+  });
+
+  const tf = $('teamFilter');
+  tf.innerHTML = '<option value="all">All Teams</option>';
+  for (const t of currentAnalysis.team_summaries) {
+    const opt = document.createElement('option');
+    opt.value = t.name;
+    opt.textContent = t.name;
+    tf.appendChild(opt);
+  }
+
+  selectMap(0);
+}
+
+function renderQuality() {
+  const dq = currentAnalysis.data_quality;
+  const pills = [
+    `<span class="pill ok">Supplement: ${dq.has_ability_supplement ? '3D Joined' : 'None'}</span>`,
+    `<span class="pill ${dq.low_rate_1hz_series ? 'warn' : 'ok'}">Sampling: ${dq.median_sample_interval_ms} ms (${dq.low_rate_1hz_series ? '1 Hz VCT 2025' : '5 Hz High-Rate'})</span>`,
+    `<span class="pill">Rolled-back maps: ${dq.rolled_back_games.length}</span>`,
+    `<span class="pill">Feed valid: ${dq.feed_valid_flag}</span>`,
+  ];
+  $('qualityPills').innerHTML = pills.join('');
+}
+
+function renderTeamTable() {
+  const tbody = $('teamTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  for (const t of currentAnalysis.team_summaries) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${t.name}</strong></td>
+      <td class="num">${t.rounds_won}/${t.rounds_played} (${t.round_win_rate}%)</td>
+      <td class="num">${t.attack_win_rate}%</td>
+      <td class="num">${t.defense_win_rate}%</td>
+      <td class="num">${t.fb_conversion_rate}%</td>
+      <td class="num">${t.op_rounds ? t.op_round_win_rate + '%' : '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderOpTable() {
+  const tbody = $('opTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  if (!currentAnalysis.operator_profile.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="muted">No Operator rounds in this series.</td></tr>';
+    return;
+  }
+  for (const op of currentAnalysis.operator_profile) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong style="color:var(--gold)">${op.player_name}</strong></td>
+      <td>${op.team_name} <span class="muted">(${op.primary_agent})</span></td>
+      <td class="num">${op.op_rounds} (${op.attack_op_rounds}/${op.defense_op_rounds})</td>
+      <td class="num">${op.op_kills} (${op.kills_per_op_round})</td>
+      <td class="num">${op.timing_0_20s_pct ?? 0}%</td>
+      <td class="num">${op.op_survival_rate}%</td>
+      <td class="num">${op.op_round_win_rate}%</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderAntiStrats() {
+  const box = $('antiStratList');
+  const antis = (currentAnalysis.anti_strats || []).slice(0, 3);
+  const selfs = (currentAnalysis.self_scouting || []).slice(0, 2);
+  const rows = [
+    ...antis.map(a => `<div class="setup-item"><div><strong style="color:var(--teal)">ANTI-STRAT (${a.map.toUpperCase()})</strong> · ${a.team} ${a.player} <code>${a.ability}</code><br><span class="muted">${a.evidence} → ${a.recommendation}</span></div></div>`),
+    ...selfs.map(s => `<div class="setup-item"><div><strong style="color:var(--gold)">SELF-SCOUT (${s.map.toUpperCase()})</strong> · ${s.player} <code>${s.ability}</code><br><span class="muted">${s.evidence} → ${s.recommendation}</span></div></div>`),
+  ];
+  box.innerHTML = rows.length ? rows.join('') : '<div class="muted" style="font-size:12.5px;">No high-frequency patterns detected.</div>';
+}
+
+function selectMap(idx) {
+  currentGame = currentAnalysis.games[idx];
+  if (!currentGame) return;
+  $('mapMeta').textContent = `${currentGame.round_count} rounds · ${currentGame.ability_count} utility casts · ${currentGame.operator_kills.length} Op kills`;
+  renderSetups();
+  drawMap();
+}
+
+function renderSetups() {
+  const box = $('setupsList');
+  const setups = (currentGame.top_utility_setups || []).slice(0, 7);
+  if (!setups.length) {
+    box.innerHTML = '<div class="muted" style="font-size:12.5px;">No repeated 8m utility clusters found on this map.</div>';
+    return;
+  }
+  box.innerHTML = setups.map(s => `
+    <div class="setup-item">
+      <div><strong>${s.player}</strong> <span class="muted">(${s.team}, ${s.side})</span> · <code>${s.ability}</code> <span class="pill">${s.archetype}</span></div>
+      <div><strong>${s.unique_rounds ?? s.uses}/${s.side_rounds ?? '?'} rds (${s.frequency_pct ?? '?'}%)</strong> <span class="muted">@ ${s.avg_elapsed_s ?? '?'}s</span></div>
+    </div>
+  `).join('');
+}
+
+function drawMap() {
+  const canvas = $('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  hoverTargets = [];
+
+  if (!currentGame || !currentGame.bounds) return;
+  const b = currentGame.bounds;
+  const pad = 42;
+  const dx = Math.max(1, b.max.x - b.min.x);
+  const dy = Math.max(1, b.max.y - b.min.y);
+  const scale = Math.min((w - pad * 2) / dx, (h - pad * 2) / dy);
+  const ox = (w - dx * scale) / 2;
+  const oy = (h - dy * scale) / 2;
+
+  const toCanvas = (p) => ({
+    x: ox + (p.x - b.min.x) * scale,
+    y: h - (oy + (p.y - b.min.y) * scale),
+  });
+
+  // Subtle tactical grid
+  ctx.strokeStyle = 'rgba(34, 54, 84, 0.35)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const gx = ox + (dx * scale * i) / 10;
+    const gy = oy + (dy * scale * i) / 10;
+    ctx.beginPath(); ctx.moveTo(gx, oy); ctx.lineTo(gx, h - oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(w - ox, gy); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0, 174, 239, 0.35)';
+  ctx.strokeRect(ox, oy, dx * scale, dy * scale);
+
+  const teamF = $('teamFilter').value;
+  const sideF = $('sideFilter').value;
+  const archF = $('archFilter').value;
+  const phaseF = $('phaseFilter').value;
+
+  // 0. Density gradient heatmap under utility casts
+  if ($('layerHeat').checked) {
+    for (const ab of currentGame.abilities) {
+      if (!ab.cast_pos || ab.phase === 'buy_phase') continue;
+      if (teamF !== 'all' && ab.team_name !== teamF) continue;
+      if (sideF !== 'all' && ab.side !== sideF) continue;
+      if (archF !== 'all' && ab.archetype !== archF) continue;
+      if (phaseF !== 'all' && ab.phase !== phaseF) continue;
+      const p1 = toCanvas(ab.cast_pos);
+      const rg = ctx.createRadialGradient(p1.x, p1.y, 2, p1.x, p1.y, 28);
+      if (ab.archetype === 'placeable') {
+        rg.addColorStop(0, 'rgba(255, 159, 67, 0.24)');
+        rg.addColorStop(1, 'rgba(255, 159, 67, 0)');
+      } else {
+        rg.addColorStop(0, 'rgba(0, 174, 239, 0.16)');
+        rg.addColorStop(1, 'rgba(0, 174, 239, 0)');
+      }
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, 28, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 1. Utility casts + inferred rays
+  if ($('layerUtil').checked) {
+    for (const ab of currentGame.abilities) {
+      if (!ab.cast_pos || ab.phase === 'buy_phase') continue;
+      if (teamF !== 'all' && ab.team_name !== teamF) continue;
+      if (sideF !== 'all' && ab.side !== sideF) continue;
+      if (archF !== 'all' && ab.archetype !== archF) continue;
+      if (phaseF !== 'all' && ab.phase !== phaseF) continue;
+
+      const isPlace = ab.archetype === 'placeable';
+      const p1 = toCanvas(ab.cast_pos);
+      if (ab.inferred_landing) {
+        const p2 = toCanvas(ab.inferred_landing);
+        ctx.strokeStyle = isPlace ? 'rgba(255, 159, 67, 0.42)' : 'rgba(31, 209, 165, 0.32)';
+        ctx.lineWidth = isPlace ? 1.8 : 1.4;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.fillStyle = isPlace ? 'rgba(255, 159, 67, 0.55)' : 'rgba(31, 209, 165, 0.45)';
+        ctx.beginPath(); ctx.arc(p2.x, p2.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = isPlace ? '#ff9f43' : '#1fd1a5';
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, isPlace ? 4.2 : 3.3, 0, Math.PI * 2); ctx.fill();
+      hoverTargets.push({
+        x: p1.x, y: p1.y, r: 6,
+        html: `<strong>${ab.player_name}</strong> (${ab.team_name}, ${ab.side})<br>Ability: <code>${ab.ability}</code> (${ab.archetype})<br>Round ${ab.round} · ${ab.elapsed_s ?? '?'}s (${ab.phase})<br>Projected ray: ${ab.inferred_landing ? ab.inferred_landing.projected_m + ' m' : 'n/a'} · pose: ${ab.pose_quality}`,
+      });
+    }
+  }
+
+  // 2. Spike plants
+  if ($('layerPlant').checked) {
+    for (const pl of currentGame.plants) {
+      if (teamF !== 'all' && pl.team_name !== teamF) continue;
+      const p = toCanvas(pl);
+      ctx.fillStyle = 'rgba(155, 123, 255, 0.85)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      hoverTargets.push({
+        x: p.x, y: p.y, r: 8,
+        html: `<strong>Spike Plant</strong> · R${pl.round} (${pl.elapsed_s ?? '?'}s)<br>${pl.player_name} (${pl.team_name})`,
+      });
+    }
+  }
+
+  // 3. First bloods
+  if ($('layerFb').checked) {
+    for (const fb of currentGame.first_bloods) {
+      if (!fb.killer_pos) continue;
+      if (teamF !== 'all' && fb.killer_team !== teamF) continue;
+      if (sideF !== 'all' && fb.killer_side !== sideF) continue;
+      const pk = toCanvas(fb.killer_pos);
+      if (fb.victim_pos) {
+        const pv = toCanvas(fb.victim_pos);
+        ctx.strokeStyle = 'rgba(255, 70, 85, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(pk.x, pk.y); ctx.lineTo(pv.x, pv.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#ff4655';
+      ctx.beginPath(); ctx.arc(pk.x, pk.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      hoverTargets.push({
+        x: pk.x, y: pk.y, r: 7,
+        html: `<strong>First Blood (R${fb.round})</strong><br>${fb.killer_name} (${fb.weapon}) → ${fb.victim_name}<br>Distance: ${fb.distance_m ?? '?'} m · ${fb.elapsed_s ?? '?'}s`,
+      });
+    }
+  }
+
+  // 4. Operator sightlines
+  if ($('layerOp').checked) {
+    for (const ok of currentGame.operator_kills) {
+      if (!ok.killer_pos) continue;
+      if (teamF !== 'all' && ok.killer_team !== teamF) continue;
+      if (sideF !== 'all' && ok.killer_side !== sideF) continue;
+      const pk = toCanvas(ok.killer_pos);
+      if (ok.victim_pos) {
+        const pv = toCanvas(ok.victim_pos);
+        ctx.strokeStyle = 'rgba(245, 183, 0, 0.9)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(pk.x, pk.y); ctx.lineTo(pv.x, pv.y); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(pv.x, pv.y, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#f5b700';
+      ctx.beginPath(); ctx.arc(pk.x, pk.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      hoverTargets.push({
+        x: pk.x, y: pk.y, r: 8,
+        html: `<strong style="color:var(--gold)">Operator Kill (R${ok.round})</strong><br>${ok.killer_name} (${ok.killer_team}, ${ok.killer_side}) → ${ok.victim_name}<br>Sightline: ${ok.distance_m ?? '?'} m · ${ok.elapsed_s ?? '?'}s${ok.first_kill ? ' · FIRST KILL' : ''}`,
+      });
+    }
+  }
+}
+
+$('mapCanvas').addEventListener('mousemove', (ev) => {
+  const rect = ev.target.getBoundingClientRect();
+  const sx = ev.target.width / rect.width;
+  const sy = ev.target.height / rect.height;
+  const mx = (ev.clientX - rect.left) * sx;
+  const my = (ev.clientY - rect.top) * sy;
+  const tip = $('tooltip');
+  const hit = hoverTargets.find(t => Math.hypot(t.x - mx, t.y - my) <= t.r + 2);
+  if (hit) {
+    tip.innerHTML = hit.html;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(rect.width - 260, (ev.clientX - rect.left) + 12) + 'px';
+    tip.style.top = Math.max(8, (ev.clientY - rect.top) - 10) + 'px';
+  } else {
+    tip.style.display = 'none';
+  }
+});
+
+$('seriesSelect').addEventListener('change', (e) => loadSeries(e.target.value));
+$('mapSelect').addEventListener('change', (e) => selectMap(Number(e.target.value)));
+['teamFilter', 'sideFilter', 'archFilter', 'phaseFilter', 'layerHeat', 'layerUtil', 'layerOp', 'layerFb', 'layerPlant']
+  .forEach(id => $(id).addEventListener('change', drawMap));
+
+$('copyBriefBtn').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('briefBox').textContent);
+  $('copyBriefBtn').textContent = 'Copied!';
+  setTimeout(() => { $('copyBriefBtn').textContent = 'Copy Coach Brief'; }, 1400);
+});
+
+init();
+</script>
+</body>
+</html>
