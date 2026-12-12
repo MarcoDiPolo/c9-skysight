@@ -1,0 +1,5 @@
+# Ignore user-specific IDE state
+/workspace.xml
+/usage.statistics.xml
+/shelf/
+/httpRequests/
